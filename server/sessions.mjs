@@ -1,6 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { EditionShelf } from '../release/edition.mjs';
+import { ArchiveManifest } from '../catalog/manifest.mjs';
+import { MountRegistry } from '../catalog/mounts.mjs';
+import { routePath } from '../catalog/paths.mjs';
 
 function checkedRows(rows, limit, name) {
   if (!Array.isArray(rows) || rows.length > limit) {
@@ -10,14 +13,19 @@ function checkedRows(rows, limit, name) {
 }
 
 export class ReadingSession {
-  constructor(manifest, id, clock) {
-    this.manifest = manifest;
+  constructor(archive, id, clock) {
+    this.archive = archive;
+    this.manifest = archive.manifest;
     this.id = id;
     this.clock = clock;
     this.created = this.clock();
     this.lastUse = this.created;
     this.receipts = [];
-    this.shelf = new EditionShelf(manifest, id);
+    // Catalogue-level mounts ship with the build; cataloguer mounts created in
+    // this desk are stored per session and never leak into other sessions.
+    const shippedMounts = archive.document.mounts ?? archive.document.links ?? [];
+    this.mounts = shippedMounts.map(mount => ({ ...mount }));
+    this.shelf = new EditionShelf(this.manifest, id);
   }
 
   beginDelivery(asset) {
@@ -52,6 +60,60 @@ export class ReadingSession {
     return this.receipts.map(row => ({ ...row }));
   }
 
+  listMounts() {
+    this.touch();
+    return this.mounts.map(mount => ({ ...mount }));
+  }
+
+  addMount(input) {
+    this.touch();
+    const registry = new MountRegistry(this.archive.document.routes, this.mounts);
+    const link = registry.attach(input);
+    this.mounts.push({
+      path: link.path,
+      source: link.source,
+      title: link.title,
+      order: link.order,
+      description: link.description,
+    });
+    this.rebuildManifest();
+    return { ...link };
+  }
+
+  removeMount(path) {
+    this.touch();
+    const key = routePath(path);
+    const before = this.mounts.length;
+    this.mounts = this.mounts.filter(mount => routePath(mount.path) !== key);
+    if (this.mounts.length === before) return false;
+    this.rebuildManifest();
+    return true;
+  }
+
+  // "links" vocabulary aliases for the same session-private mount overlay.
+  listLinks() {
+    return this.listMounts();
+  }
+
+  addLink(input) {
+    return this.addMount(input);
+  }
+
+  removeLink(path) {
+    return this.removeMount(path);
+  }
+
+  rebuildManifest() {
+    const manifest = new ArchiveManifest({ ...this.archive.document, mounts: this.mounts });
+    const editions = this.shelf.editions;
+    this.manifest = manifest;
+    this.shelf = new EditionShelf(manifest, this.id);
+    // Issued editions remain available after the cataloguer changes mounts.
+    for (const [editionId, edition] of editions) {
+      this.shelf.editions.set(editionId, edition);
+    }
+  }
+
   readSubmission(body, origin) {
     if (!body || body.build !== this.manifest.build) {
       throw new Error('Reading session build differs from the release draft');
@@ -80,12 +142,12 @@ export class ReadingSession {
 }
 
 export class SessionLibrary {
-  constructor(manifest, {
+  constructor(archive, {
     clock = () => Date.now(),
     lifetime = 4 * 60 * 60 * 1000,
     capacity = 256,
   } = {}) {
-    this.manifest = manifest;
+    this.archive = archive;
     this.clock = clock;
     this.lifetime = lifetime;
     this.capacity = capacity;
@@ -104,7 +166,7 @@ export class SessionLibrary {
     if (this.sessions.size >= this.capacity) {
       throw new Error('All reading desks are occupied');
     }
-    const session = new ReadingSession(this.manifest, randomUUID(), this.clock);
+    const session = new ReadingSession(this.archive, randomUUID(), this.clock);
     this.sessions.set(session.id, session);
     return session;
   }

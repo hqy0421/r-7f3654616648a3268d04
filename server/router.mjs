@@ -23,7 +23,7 @@ function serveEdition(request, response, session, parts) {
 
 export async function createDeskServer({ directory, delay = 0 }) {
   const archive = await BuiltArchive.open(directory);
-  const sessions = new SessionLibrary(archive.manifest);
+  const sessions = new SessionLibrary(archive);
   const server = createServer(async (request, response) => {
     try {
       const origin = 'http://127.0.0.1:' + server.address().port;
@@ -66,12 +66,43 @@ export async function createDeskServer({ directory, delay = 0 }) {
         if (allowMethod(request, response, ['GET'])) sendJSON(response, 200, session.records());
         return;
       }
+      if (action === 'mounts' || action === 'links') {
+        if (parts.length === 4 && request.method === 'DELETE') {
+          const mountPath = decodeURIComponent(parts[3]);
+          const removed = session.removeMount(mountPath);
+          if (!removed) {
+            missing(response, 'Mount is not attached in this reading session');
+            return;
+          }
+          const mounts = session.listMounts();
+          sendJSON(response, 200, { mounts, links: mounts });
+          return;
+        }
+        if (parts.length !== 3) {
+          missing(response, 'Unknown mount operation');
+          return;
+        }
+        if (request.method === 'GET') {
+          const mounts = session.listMounts();
+          sendJSON(response, 200, { mounts, links: mounts });
+          return;
+        }
+        if (request.method === 'POST') {
+          const body = await readJSON(request);
+          const mount = session.addMount(body);
+          const mounts = session.listMounts();
+          sendJSON(response, 201, { mount, link: mount, mounts, links: mounts });
+          return;
+        }
+        if (!allowMethod(request, response, ['GET', 'POST'])) return;
+        return;
+      }
       if (parts.length === 3 && ['review', 'issue'].includes(action)) {
         if (!allowMethod(request, response, ['POST'])) return;
         const body = await readJSON(request);
         const { draft, materials } = session.readSubmission(body, origin);
         if (action === 'review') {
-          sendJSON(response, 200, examineEdition(archive.manifest, draft, materials));
+          sendJSON(response, 200, examineEdition(session.manifest, draft, materials));
         } else {
           const result = session.shelf.issue(draft, materials);
           sendJSON(response, result.edition ? 201 : 409, result);

@@ -16,7 +16,10 @@ function selectionForm(desk) {
       'data-select': route.path,
       onchange: () => desk.changeSelection(route.path),
     });
-    const label = element('label', {}, control, route.title);
+    const context = route.mount
+      ? element('span', { className: 'mount-tag', title: 'Mounted from ' + route.mount.source, text: 'linked' })
+      : element('span', { className: 'select-path', text: route.path });
+    const label = element('label', {}, control, route.title, context);
     const branch = desk.manifest.tree.children(route.path).length > 0;
     const complete = desk.selection.coverage(route.path) === 'all';
     list.append(element('li', {},

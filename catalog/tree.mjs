@@ -8,13 +8,20 @@ function readRoute(input) {
   if (!Number.isInteger(input.order) || input.order < 0) {
     throw new Error('Invalid reading order at ' + path);
   }
-  return Object.freeze({
+  const route = {
     path,
     title: input.title.trim(),
     entry: input.entry,
     order: input.order,
     description: String(input.description ?? ''),
-  });
+  };
+  if (input.mount !== undefined && input.mount !== null) {
+    if (typeof input.mount !== 'object' || typeof input.mount.source !== 'string') {
+      throw new Error('Invalid mount link at ' + path);
+    }
+    route.mount = Object.freeze({ source: routePath(input.mount.source) });
+  }
+  return Object.freeze(route);
 }
 
 function compareRoutes(a, b) {
@@ -48,6 +55,16 @@ export class RouteTree {
       routes.sort(compareRoutes);
       Object.freeze(routes);
     }
+    for (const route of this.routes.values()) {
+      if (!route.mount) continue;
+      const source = this.routes.get(route.mount.source);
+      if (!source) {
+        throw new Error('Mount ' + route.path + ' points at unknown page ' + route.mount.source);
+      }
+      if (source.mount) {
+        throw new Error('Mount ' + route.path + ' must attach to an original page, not another mount');
+      }
+    }
   }
 
   get(path) {
@@ -55,6 +72,25 @@ export class RouteTree {
     const route = this.routes.get(key);
     if (!route) throw new Error('Unknown catalogue page ' + key);
     return route;
+  }
+
+  isMount(path) {
+    return this.get(path).mount !== undefined;
+  }
+
+  /** The original catalogue path that a mount position refers to. */
+  mountSource(path) {
+    const route = this.get(path);
+    return route.mount ? route.mount.source : route.path;
+  }
+
+  /** All mount positions attached to the given original page. */
+  mountsOf(source) {
+    const key = routePath(source);
+    return [...this.routes.values()]
+      .filter(route => route.mount?.source === key)
+      .map(route => route.path)
+      .sort((a, b) => a.localeCompare(b));
   }
 
   children(path) {

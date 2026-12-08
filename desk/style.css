@@ -102,6 +102,52 @@ caption { text-align: left; font-weight: 600; padding: .45rem 0; }
 .selection li { display: flex; align-items: center; gap: 1rem; margin: .4rem 0; }
 .selection button { font-size: .82rem; }
 .issues, [role="alert"] { color: #83401f; }
+.mount-tag {
+  display: inline-block;
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: #8a4b1d;
+  background: #f3e2cf;
+  border: 1px solid #c99a63;
+  border-radius: 999px;
+  padding: .04rem .5rem;
+  margin-left: .4rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.mount-origin, .select-path {
+  display: block;
+  font-size: .78rem;
+  color: #6a7865;
+  margin-left: .2rem;
+}
+.mount-banner {
+  background: #f3e2cf;
+  border-left: 4px solid #b95e22;
+  padding: .6rem .9rem;
+  border-radius: 0 .18rem .18rem 0;
+}
+.mount-banner .route-link { font-weight: 600; }
+.mount-list { list-style: none; padding: 0; margin: 0; }
+.mount-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .6rem 1rem;
+  border-bottom: 1px solid #d4d6ca;
+  padding: .6rem 0;
+}
+.mount-paths { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: .9rem; }
+.mount-path { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-weight: 600; color: #244d40; }
+.mount-arrow { color: #8a4b1d; font-size: .82rem; }
+.mount-source { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; color: #495950; }
+.mount-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.mount-actions button { font-size: .82rem; padding: .3rem .6rem; }
+.mount-rules { margin: .4rem 0 0; padding-left: 1.2rem; }
+.mount-rules li { margin: .25rem 0; }
 .water-row { display: grid; grid-template-columns: 8rem 1fr 6rem; align-items: center; gap: .5rem; }
 .track { background: #e8ecdf; }
 .interval { display: block; height: .65rem; min-width: 1px; background: #55846e; }

@@ -46,6 +46,12 @@ export function readerView(desk, run) {
   for (const route of page.lineage) {
     lineage.append(routeButton(route, open));
   }
+  const mountBanner = page.mount ? element('p', { className: 'mount-banner', role: 'note' },
+    element('span', { className: 'mount-tag', text: 'Linked mount' }),
+    'This sheet is filed at this catalogue position in addition to its original place (',
+    routeButton({ path: page.mount.source, title: page.mount.title }, open),
+    '). Both positions reuse the same module and byte count.',
+  ) : null;
   const text = page.sections.map(section =>
     element('section', {}, heading(section.title, 3), element('p', { text: section.text })),
   );
@@ -60,9 +66,11 @@ export function readerView(desk, run) {
   const children = page.children.map(route => element('li', {},
     routeButton(route, open),
     note(route.description),
+    route.mount ? element('span', { className: 'mount-tag', text: 'linked' }) : null,
   ));
   return element('article', {},
     lineage,
+    mountBanner,
     heading(page.title, 1),
     element('p', { className: 'lead', text: page.summary }),
     metrics(page.metrics),
@@ -97,6 +105,14 @@ export function catalogueNav(desk, run) {
     const link = routeButton(route, path => run(() => desk.open(path)));
     if (active) link.setAttribute('aria-current', 'page');
     item.append(link);
+    if (route.mount) {
+      item.append(element('span', {
+        className: 'mount-tag',
+        title: 'Mounted from ' + route.mount.source,
+        text: 'linked',
+      }));
+      item.append(element('span', { className: 'mount-origin', text: 'from ' + route.mount.source }));
+    }
     list.append(item);
   }
   return element('aside', {}, heading('Catalogue'), search, list,

@@ -60,4 +60,29 @@ export class DeskConnection {
   edition(id) {
     return this.request(this.endpoint('editions/' + encodeURIComponent(id)));
   }
+
+  mounts() {
+    return this.request(this.endpoint('mounts'));
+  }
+
+  attachMount(body) {
+    return this.request(this.endpoint('mounts'), { method: 'POST', body });
+  }
+
+  detachMount(path) {
+    return this.request(this.endpoint('mounts/' + encodeURIComponent(path)), { method: 'DELETE' });
+  }
+
+  // Alternate "links" vocabulary, served by the same session overlay.
+  links() {
+    return this.request(this.endpoint('links'));
+  }
+
+  attachLink(body) {
+    return this.request(this.endpoint('links'), { method: 'POST', body });
+  }
+
+  detachLink(path) {
+    return this.request(this.endpoint('links/' + encodeURIComponent(path)), { method: 'DELETE' });
+  }
 }

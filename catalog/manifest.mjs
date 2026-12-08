@@ -1,5 +1,6 @@
 import { RouteTree } from './tree.mjs';
 import { ModuleGraph } from './graph.mjs';
+import { MountRegistry } from './mounts.mjs';
 
 export class ArchiveManifest {
   constructor(document) {
@@ -8,7 +9,16 @@ export class ArchiveManifest {
     }
     this.build = document.build;
     this.title = document.title;
+    this.document = document;
+    // Validate the original catalogue tree first so malformed base routes
+    // report their own structural error before mount validation runs.
     this.tree = new RouteTree(document.routes);
+    const mountDeclarations = document.mounts ?? document.links ?? [];
+    this.mountRegistry = new MountRegistry(document.routes, mountDeclarations);
+    this.mounts = this.mountRegistry.list();
+    // "links" is the alternate vocabulary for the same cross-volume declarations.
+    this.links = this.mounts;
+    this.tree = new RouteTree([...document.routes, ...this.mountRegistry.rows()]);
     this.graph = new ModuleGraph(document.assets);
     this.owners = new Map();
     for (const route of this.tree.subtree('/')) {
@@ -22,6 +32,23 @@ export class ArchiveManifest {
         throw new Error('Unreachable archive module ' + asset.id);
       }
     }
+  }
+
+  canonicalPath(path) {
+    return this.tree.mountSource(path);
+  }
+
+  mountsOf(source) {
+    return this.tree.mountsOf(source);
+  }
+
+  /** Return a copy of this manifest with a different mount declaration set. */
+  withMounts(mounts) {
+    return new ArchiveManifest({ ...this.document, mounts });
+  }
+
+  withLinks(links) {
+    return this.withMounts(links);
   }
 
   consumers(id) {

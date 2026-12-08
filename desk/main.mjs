@@ -1,6 +1,7 @@
 import { ReadingDesk } from './model.mjs';
 import { element, heading, note, button } from './elements.mjs';
 import { readerView, catalogueNav } from './reader-view.mjs';
+import { catalogView } from './catalog-view.mjs';
 import { stagingView } from './staging-view.mjs';
 import { networkView } from './network-view.mjs';
 import { releaseView } from './release-view.mjs';
@@ -9,6 +10,7 @@ import { issuedView } from './issued-view.mjs';
 const mount = document.getElementById('desk');
 const views = {
   reader: ['Reading room', readerView],
+  catalog: ['Cataloguing', catalogView],
   staging: ['Child imports', stagingView],
   network: ['Network ledger', networkView],
   release: ['Release desk', releaseView],

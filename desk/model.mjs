@@ -46,6 +46,8 @@ export class ReadingDesk {
 
   async start() {
     const { catalogue, specimen } = await this.connection.connect();
+    this.catalogue = catalogue;
+    this.mountDeclarations = [...(catalogue.mounts ?? [])];
     const manifest = new ArchiveManifest(catalogue);
     this.specimen = readSpecimen(specimen);
     this.manifest = manifest;
@@ -70,6 +72,38 @@ export class ReadingDesk {
     this.selection = new ReleaseSelection(this.manifest.tree);
     await this.reader.start();
     await this.capture();
+  }
+
+  /**
+   * Swap the catalogue manifest after a cataloguing change. The module loader
+   * keeps its resident/ready cache because mounts only share existing entries;
+   * every collaborator that holds a manifest reference is repointed.
+   */
+  applyManifest(manifest) {
+    const selected = [...this.selection.paths];
+    this.manifest = manifest;
+    this.loader.manifest = manifest;
+    this.timing.manifest = manifest;
+    this.reader.manifest = manifest;
+    this.preload.manifest = manifest;
+    this.selection = new ReleaseSelection(manifest.tree, selected);
+  }
+
+  async attachMount(input) {
+    const result = await this.connection.attachMount(input);
+    this.mountDeclarations = result.mounts;
+    this.applyManifest(new ArchiveManifest({ ...this.catalogue, mounts: result.mounts }));
+    this.decision = null;
+    this.refresh();
+    return result.mount;
+  }
+
+  async detachMount(path) {
+    const result = await this.connection.detachMount(path);
+    this.mountDeclarations = result.mounts;
+    this.applyManifest(new ArchiveManifest({ ...this.catalogue, mounts: result.mounts }));
+    this.decision = null;
+    this.refresh();
   }
 
   async open(path, mode = 'push') {
@@ -100,7 +134,7 @@ export class ReadingDesk {
   }
 
   setTab(tab) {
-    if (!['reader', 'staging', 'network', 'release', 'issued'].includes(tab)) {
+    if (!['reader', 'catalog', 'staging', 'network', 'release', 'issued'].includes(tab)) {
       throw new Error('Unknown desk section');
     }
     this.tab = tab;

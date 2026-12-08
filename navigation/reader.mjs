@@ -23,10 +23,14 @@ export function materializePage(route, module, specimen, tree) {
     title: String(section.title),
     text: String(section.text),
   }));
+  const mount = route.mount
+    ? { source: route.mount.source, title: tree.get(route.mount.source).title }
+    : null;
   return {
     path: route.path,
     title: route.title,
     summary: String(content.summary),
+    mount,
     metrics: content.metrics.map(item => ({
       label: String(item.label),
       value: String(item.value),
